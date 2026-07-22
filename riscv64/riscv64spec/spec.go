@@ -33,6 +33,7 @@ var extensions = []string{
 	"rv_q",
 	"rv_v",
 	"rv_zacas",
+	"rv_zawrs",
 	"rv_zba",
 	"rv_zbb",
 	"rv_zbc",
