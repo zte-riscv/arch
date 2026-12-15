@@ -384,6 +384,7 @@ func (inst *InstructionParsed) extractBinary() {
 			// Special case, its "size" box is actually not specified in the assembler symbol section.
 			// By reading the decoding ASL we know that this "size" box should be 0b10...
 			regDiagram.fixedBin |= uint32(1 << 23)
+			regDiagram.mask |= uint32(0b11 << 22)
 		}
 		if len(inst.Classes.Iclass[i].PsSection) == 1 {
 			squashedPs := inst.Classes.Iclass[i].PsSection[0].Ps[0].PSText
@@ -399,6 +400,7 @@ func (inst *InstructionParsed) extractBinary() {
 					log.Fatalf("unexpecetd size box in %s", inst.file)
 				}
 				regDiagram.fixedBin |= uint32(1 << 23)
+				regDiagram.mask |= uint32(1 << 23)
 			}
 		}
 	}
@@ -439,11 +441,13 @@ func (inst *InstructionParsed) processEncodings() {
 				inst.Title == "SXTB, SXTH, SXTW -- A64" ||
 				inst.Title == "UXTB, UXTH, UXTW -- A64" {
 				// Special case, its "size" box is not specified in the assembler symbol
-				// section for the [B] and [W] variants, which for [B] it's 0b00 (no-op)
-				// and for [W] it's 0b11.
+				// section for the [W] variants, where it is 0b11. In the [B] variants
+				// size encodes <T>, and in the [H] variants size<0> does; extractBinary
+				// sets size<1>.
 				imnemonic := enc.Operands[0].Name
 				if imnemonic[len(imnemonic)-1] == 'W' {
 					enc.Binary |= uint32(0b11 << 22)
+					enc.mask |= uint32(0b11 << 22)
 				}
 			}
 			enc.Parsed = true
@@ -1268,6 +1272,7 @@ var widthDescInterpreters = map[string]func(enc EncodingParsed, nonSVEIndices []
 			newEnc := enc
 			// Hard code the width into the fixed binary.
 			newEnc.Binary |= uint32(i) << 22
+			newEnc.splitLo, newEnc.splitHi, newEnc.splitValues = 22, 24, []uint32{uint32(i)}
 			newEnc.GoOp = enc.GoOp + suffix
 			// Nullify the width specifier element.
 			for _, idx := range nonSVEIndices {
@@ -1292,6 +1297,13 @@ var widthDescInterpreters = map[string]func(enc EncodingParsed, nonSVEIndices []
 			newEnc := enc
 			// It looks like GNU assembler prefers 00 for W.
 			newEnc.Binary |= uint32(i*3) << 22
+			newEnc.splitLo, newEnc.splitHi = 22, 24
+			if i == 0 {
+				// W covers size 00, 01 and 10; the encoder only ever emits 00.
+				newEnc.splitValues = []uint32{0, 1, 2}
+			} else {
+				newEnc.splitValues = []uint32{3}
+			}
 			newEnc.GoOp = enc.GoOp + suffix
 			for _, idx := range nonSVEIndices {
 				newEnc.Operands[idx].Elems[0].TextExpWithRanges = noOpCheck
@@ -1311,6 +1323,7 @@ var widthDescInterpreters = map[string]func(enc EncodingParsed, nonSVEIndices []
 		for i, suffix := range []string{"W", ""} {
 			newEnc := enc
 			newEnc.Binary |= uint32(i) << 22
+			newEnc.splitLo, newEnc.splitHi, newEnc.splitValues = 22, 23, []uint32{uint32(i)}
 			newEnc.GoOp = enc.GoOp + suffix
 			for _, idx := range nonSVEIndices {
 				newEnc.Operands[idx].Elems[0].TextExpWithRanges = noOpCheck
@@ -1332,6 +1345,7 @@ var widthDescInterpreters = map[string]func(enc EncodingParsed, nonSVEIndices []
 		for i, suffix := range []string{"H", "S", "D"} {
 			newEnc := enc
 			newEnc.Binary |= uint32(i+1) << 22
+			newEnc.splitLo, newEnc.splitHi, newEnc.splitValues = 22, 24, []uint32{uint32(i + 1)}
 			newEnc.GoOp = enc.GoOp + suffix
 			for _, idx := range nonSVEIndices {
 				newEnc.Operands[idx].Elems[0].TextExpWithRanges = noOpCheck
@@ -1358,6 +1372,7 @@ var widthDescInterpreters = map[string]func(enc EncodingParsed, nonSVEIndices []
 		for i, suffix := range []string{"W", ""} {
 			newEnc := enc
 			newEnc.Binary |= uint32(i) << 12
+			newEnc.splitLo, newEnc.splitHi, newEnc.splitValues = 12, 13, []uint32{uint32(i)}
 			newEnc.GoOp = enc.GoOp + suffix
 			for _, idx := range nonSVEIndices {
 				newEnc.Operands[idx].Elems[0].TextExpWithRanges = noOpCheck
@@ -1374,6 +1389,16 @@ var widthDescInterpreters = map[string]func(enc EncodingParsed, nonSVEIndices []
 		}
 		return []EncodingParsed{enc}
 	},
+}
+
+// cloneOperands returns a copy of ops with its own Elems.
+func cloneOperands(ops []Operand) []Operand {
+	out := make([]Operand, len(ops))
+	for i, op := range ops {
+		op.Elems = append([]Element(nil), op.Elems...)
+		out[i] = op
+	}
+	return out
 }
 
 // SplitInstByRegWidth splits an instruction encoding into multiple instruction
@@ -1419,6 +1444,9 @@ func SplitInstByRegWidth(enc EncodingParsed) []EncodingParsed {
 			}
 		}
 	}
+	// The widthDescInterpreters functions blank out the width specifier in
+	// place, so give them a copy and leave the caller's operands alone.
+	enc.Operands = cloneOperands(enc.Operands)
 	for knownWD := range widthDescInterpreters {
 		if strings.Join(strings.Fields(widthDesc[0]), " ") == strings.Join(strings.Fields(knownWD), " ") {
 			return widthDescInterpreters[knownWD](enc, nonSVEIndices)
