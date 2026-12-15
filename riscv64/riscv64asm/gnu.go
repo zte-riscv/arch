@@ -402,7 +402,10 @@ gnuSyntaxSwitch:
 
 	case FROUND_S, FROUND_D, FROUND_H, FROUND_Q,
 		FROUNDNX_S, FROUNDNX_D, FROUNDNX_H, FROUNDNX_Q:
-		args = append(args, frmName((inst.Enc>>12)&0x7))
+		// objdump omits the rounding mode argument for DYN.
+		if s := frmName((inst.Enc >> 12) & 0x7); s != "" {
+			args = append(args, s)
+		}
 
 	case FCVTMOD_W_D:
 		args = append(args, "rtz")
@@ -472,7 +475,8 @@ func gnuVectorOp(inst Inst, args []string) string {
 }
 
 // frmName returns the GNU assembler rounding mode suffix for the given
-// funct3 rounding mode encoding.
+// funct3 rounding mode encoding. objdump prints nothing for DYN (7), so
+// that case returns "" and the caller omits the argument.
 func frmName(funct3 uint32) string {
 	switch funct3 {
 	case 0:
@@ -486,7 +490,8 @@ func frmName(funct3 uint32) string {
 	case 4:
 		return "rmm"
 	case 7:
-		return "dyn"
+		// objdump prints no rounding mode for DYN.
+		return ""
 	default:
 		return "unknown"
 	}

@@ -43,6 +43,9 @@ func GoSyntax(inst Inst, pc uint64, symname func(uint64) (string, uint64), text 
 	}
 
 	op := inst.Op.String()
+	// opSuffix holds an opcode suffix (e.g. ".RTZ") that must be appended
+	// after the "." stripping below, otherwise the Replace call removes it.
+	var opSuffix string
 
 goSyntaxSwitch:
 	switch inst.Op {
@@ -436,6 +439,15 @@ goSyntaxSwitch:
 				args[1] = fliQConstants[inst.Args[1].(Uimm).Imm]
 			}
 		}
+
+	case FROUND_S, FROUND_D, FROUND_H, FROUND_Q,
+		FROUNDNX_S, FROUNDNX_D, FROUNDNX_H, FROUNDNX_Q:
+		// FROUND/FROUNDNX take an explicit rounding mode in bits 14:12.
+		// Only RNE/RTZ/RDN/RUP/RMM can be spelled in Go assembly; the
+		// remaining encodings have no suffix (see plan9RMSuffix).
+		if s := plan9RMSuffix((inst.Enc >> 12) & 0x7); s != "" {
+			opSuffix = "." + s
+		}
 	}
 
 	// Reverse args, placing dest last.
@@ -449,6 +461,7 @@ goSyntaxSwitch:
 	op = strings.Replace(op, ".AQ", "", -1)
 	op = strings.Replace(op, ".RL", "", -1)
 	op = strings.Replace(op, ".", "", -1)
+	op += opSuffix
 
 	if args != nil {
 		op += " " + strings.Join(args, ", ")
@@ -485,6 +498,27 @@ func plan9Arg(inst *Inst, pc uint64, symname func(uint64) (string, uint64), arg 
 
 	default:
 		return strings.ToUpper(arg.String())
+	}
+}
+
+// plan9RMSuffix returns the Go assembler rounding-mode suffix for the given
+// funct3 rounding mode encoding of FROUND/FROUNDNX. The Go assembler's
+// rmSuffixSet only knows RNE, RTZ, RDN, RUP and RMM, so the reserved
+// encodings (5, 6) and DYN (7) have no representable suffix and return "".
+func plan9RMSuffix(funct3 uint32) string {
+	switch funct3 {
+	case 0:
+		return "RNE"
+	case 1:
+		return "RTZ"
+	case 2:
+		return "RDN"
+	case 3:
+		return "RUP"
+	case 4:
+		return "RMM"
+	default:
+		return ""
 	}
 }
 

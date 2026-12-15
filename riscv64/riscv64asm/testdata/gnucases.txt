@@ -484,7 +484,7 @@ af926322|	amoxor.h.rl x5,x6,(x7)
 13e0321c|	prefetch.w 448(x5)
 13e07200|	ori x0,x5,7
 
-# 24.: "Zfa" Extension for Additional Floating-Point Instructions, Version 1.0
+# 26.: "Zfa" Extension for Additional Floating-Point Instructions, Version 1.0
 d30010f0|	fli.s f1,-0x1p+0
 d38010f0|	fli.s f1,min
 d30011f0|	fli.s f1,0x1p-16
@@ -532,9 +532,29 @@ d3001af2|	fli.d f1,0x1p+1
 d3395a29|	fmaxm.s f19,f20,f21
 d3395a2b|	fmaxm.d f19,f20,f21
 d3044940|	fround.s f9,f18,rne
+d3144940|	fround.s f9,f18,rtz
+d3244940|	fround.s f9,f18,rdn
+d3344940|	fround.s f9,f18,rup
+d3444940|	fround.s f9,f18,rmm
+d3744940|	fround.s f9,f18
 d3044942|	fround.d f9,f18,rne
+d3144942|	fround.d f9,f18,rtz
+d3244942|	fround.d f9,f18,rdn
+d3344942|	fround.d f9,f18,rup
+d3444942|	fround.d f9,f18,rmm
+d3744942|	fround.d f9,f18
 d3045940|	froundnx.s f9,f18,rne
+d3145940|	froundnx.s f9,f18,rtz
+d3245940|	froundnx.s f9,f18,rdn
+d3345940|	froundnx.s f9,f18,rup
+d3445940|	froundnx.s f9,f18,rmm
+d3745940|	froundnx.s f9,f18
 d3045942|	froundnx.d f9,f18,rne
+d3145942|	froundnx.d f9,f18,rtz
+d3245942|	froundnx.d f9,f18,rdn
+d3345942|	froundnx.d f9,f18,rup
+d3445942|	froundnx.d f9,f18,rmm
+d3745942|	froundnx.d f9,f18
 d39580c2|	fcvtmod.w.d x11,f1,rtz
 d3c520a0|	fleq.s x11,f1,f2
 d3c520a2|	fleq.d x11,f1,f2
@@ -551,9 +571,29 @@ d38310f6|	fli.q f7,min
 d30318f6|	fli.q f7,0x1p+0
 d3831ff6|	fli.q f7,nan
 d3834144|	fround.h f7,f3,rne
+d3934144|	fround.h f7,f3,rtz
+d3a34144|	fround.h f7,f3,rdn
+d3b34144|	fround.h f7,f3,rup
+d3c34144|	fround.h f7,f3,rmm
+d3f34144|	fround.h f7,f3
 d3834146|	fround.q f7,f3,rne
+d3934146|	fround.q f7,f3,rtz
+d3a34146|	fround.q f7,f3,rdn
+d3b34146|	fround.q f7,f3,rup
+d3c34146|	fround.q f7,f3,rmm
+d3f34146|	fround.q f7,f3
 d3835144|	froundnx.h f7,f3,rne
+d3935144|	froundnx.h f7,f3,rtz
+d3a35144|	froundnx.h f7,f3,rdn
+d3b35144|	froundnx.h f7,f3,rup
+d3c35144|	froundnx.h f7,f3,rmm
+d3f35144|	froundnx.h f7,f3
 d3835146|	froundnx.q f7,f3,rne
+d3935146|	froundnx.q f7,f3,rtz
+d3a35146|	froundnx.q f7,f3,rdn
+d3b35146|	froundnx.q f7,f3,rup
+d3c35146|	froundnx.q f7,f3,rmm
+d3f35146|	froundnx.q f7,f3
 d38311e6|	fmvh.x.q x7,f3
 d38341b6|	fmvp.q.x f7,x3,x4
 
